@@ -1,0 +1,45 @@
+"""Common fixtures for tests."""
+import os
+from unittest.mock import MagicMock
+
+import numpy as np
+import pytest
+
+os.environ["BOT_TOKEN"] = "123456789:AAHfakeTokenForTesting1234567890abc"
+
+
+@pytest.fixture(autouse=True)
+def _prevent_real_model_loading(monkeypatch):
+    """
+    Возвращает фейковую модель с predict_proba.
+    """
+    fake_pipeline = MagicMock()
+    fake_pipeline.predict_proba.return_value = np.array([[0.1, 0.2, 0.7]])
+    fake_pipeline.predict.return_value = np.array([2])
+
+    import joblib
+    monkeypatch.setattr(joblib, "load", MagicMock(return_value=fake_pipeline))
+    return fake_pipeline
+
+
+@pytest.fixture
+def fake_model():
+    """
+    Одна фейковая модель (для тестов одной модели).
+    """
+    model = MagicMock()
+    model.predict_proba.return_value = np.array([[0.1, 0.2, 0.7]])
+    return model
+
+
+@pytest.fixture
+def fake_models(fake_model):
+    """
+    Две фейковые модели (для тестов ансамбля).
+    """
+    model2 = MagicMock()
+    model2.predict_proba.return_value = np.array([[0.2, 0.3, 0.5]])
+    return {
+        "LogisticRegression": fake_model,
+        "NaiveBayes": model2,
+    }
