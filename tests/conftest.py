@@ -1,12 +1,17 @@
 """Common fixtures for tests."""
 
-import os
 from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
 
-os.environ["BOT_TOKEN"] = "123456789:AAHfakeTokenForTesting1234567890abc"
+
+@pytest.fixture(autouse=True)
+def mock_bot_token(monkeypatch):
+    """
+    Возвращает фейковый токен для бота.
+    """
+    monkeypatch.setenv("BOT_TOKEN", "test_token_for_mocking")
 
 
 @pytest.fixture(autouse=True)
