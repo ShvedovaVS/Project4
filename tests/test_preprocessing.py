@@ -1,5 +1,4 @@
 """Tests for src.preprocessing."""
-import pytest
 
 from src.preprocessing import clean_text, validate_text
 

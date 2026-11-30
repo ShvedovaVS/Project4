@@ -1,4 +1,5 @@
 """Common fixtures for tests."""
+
 import os
 from unittest.mock import MagicMock
 
@@ -18,6 +19,7 @@ def _prevent_real_model_loading(monkeypatch):
     fake_pipeline.predict.return_value = np.array([2])
 
     import joblib
+
     monkeypatch.setattr(joblib, "load", MagicMock(return_value=fake_pipeline))
     return fake_pipeline
 

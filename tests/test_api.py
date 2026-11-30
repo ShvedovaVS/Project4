@@ -1,4 +1,5 @@
 """Tests for src.api (FastAPI endpoints)."""
+
 from unittest.mock import patch
 
 import pytest
@@ -11,12 +12,14 @@ def api_app():
     Сбрасывает кэш импорта, чтобы каждый тест получал свежий app.
     """
     import sys
+
     for key in list(sys.modules):
         if key == "src.api" or key.startswith("src.api."):
             del sys.modules[key]
 
-    from src.api import app
     import src.api
+    from src.api import app
+
     src.api.models = {}
     return app
 
@@ -31,6 +34,7 @@ def client(api_app):
 def client_with_models(api_app, fake_models):
     api_app.dependency_overrides = {}
     import src.api
+
     src.api.models = fake_models
     with TestClient(api_app) as c:
         yield c
@@ -80,13 +84,17 @@ class TestPredict:
 
     def test_internal_error_500(self, client_with_models):
         import src.api
-        with patch.object(src.api, "ensemble_predict", side_effect=RuntimeError("boom")):
+
+        with patch.object(
+            src.api, "ensemble_predict", side_effect=RuntimeError("boom")
+        ):
             resp = client_with_models.post("/predict", json={"text": "Hello world"})
         assert resp.status_code == 500
         assert "ошибка" in resp.json()["detail"].lower()
 
     def test_single_model_uses_predict(self, api_app, fake_model):
         import src.api
+
         src.api.models = {"LogisticRegression": fake_model}
         with TestClient(api_app) as c:
             resp = c.post("/predict", json={"text": "Hello world"})

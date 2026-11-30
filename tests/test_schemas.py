@@ -1,4 +1,5 @@
 """Tests for src.schemas (Pydantic models)."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -21,9 +22,7 @@ class TestReviewRequest:
 
 class TestPredictionResponse:
     def test_valid(self):
-        resp = PredictionResponse(
-            text="Hello", sentiment="positive", confidence=0.85
-        )
+        resp = PredictionResponse(text="Hello", sentiment="positive", confidence=0.85)
         assert resp.text == "Hello"
         assert resp.sentiment == "positive"
         assert resp.confidence == 0.85
