@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "aiogram==3.31.0",
+    "fastapi==0.162.0",
     "joblib==1.6.0",
     "nltk==3.10.4",
     "pydantic-settings==2.16.2",
@@ -15,10 +16,14 @@ dependencies = [
 [dependency-groups]
 dev = [
     "black==26.10.1",
-    "fastapi==0.162.0",
     "httpx==0.28.1",
+    "numpy>=2.4.6",
     "pytest==9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff==0.17.3",
+]
+test = [
+    "pytest>=9.2.0",
 ]
 
 training = [
@@ -34,3 +39,5 @@ line-length = 88
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
