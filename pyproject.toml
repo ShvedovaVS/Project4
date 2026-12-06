@@ -31,9 +31,18 @@ training = [
 
 [tool.ruff]
 line-length = 88
+target-version = "py311"
 
-[tool.black]
-line-length = 88
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9",  # pycodestyle (syntax, tab, blank lines)
+    "F",               # pyflakes (логические ошибки)
+    "I",               # isort (порядок импортов)
+    "B",               # flake8-bugbear (баги)
+    "UP",              # pyupgrade (обновление старого синтаксиса под python 3.11)
+    "D",               # pydocstyle (docstrings)
+    "ANN",             # flake8-annotations (аннотации типов)
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
