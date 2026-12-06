@@ -1,11 +1,11 @@
 import asyncio
 
-from src.bot import bot, dp
+from src.bot import run_bot
 
 
-async def main():
-    await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot)
+def main() -> None:
+    asyncio.run(run_bot())
+
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
