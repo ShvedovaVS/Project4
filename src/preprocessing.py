@@ -38,10 +38,7 @@ def validate_text(text: str, min_words: int = 1) -> str | None:
         sum(character.isalnum() for character in token) >= 2
         for token in cleaned.split()
     )
-    has_symbol_signal = any(
-        unicodedata.category(character).startswith("S") for character in cleaned
-    )
-    if not has_word_signal and not has_symbol_signal:
+    if not has_word_signal:
         return None
 
     return cleaned

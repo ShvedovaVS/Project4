@@ -9,7 +9,4 @@ test:
 	uv run pytest -q
 
 bot:
-	uv run python -m src.bot
-
-train:
-	uv run python -m src.train
+	uv run python -m src.main
