@@ -77,8 +77,8 @@ class TestPredict:
         assert resp.status_code == 200
         data = resp.json()
         assert data["text"] == "Hello world"
-        assert data["sentiment"] in ("positive", "neutral", "negative")
-        assert 0.0 <= data["confidence"] <= 1.0
+        assert data["sentiment"] == "positive"
+        assert data["confidence"] == 0.6
 
     def test_internal_error_500(self, client_with_models):
         import src.api
@@ -97,3 +97,4 @@ class TestPredict:
         resp = client.post("/predict", json={"text": "Hello world"})
         assert resp.status_code == 200
         assert resp.json()["sentiment"] == "positive"
+        assert resp.json()["confidence"] == 0.7
