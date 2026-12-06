@@ -1,6 +1,7 @@
 """FastAPI: эндпоинты /health и /predict."""
 
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -18,7 +19,7 @@ models: dict[str, object] = {}
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     Загрузка моделей происходит при старте приложения,
     не в момент импорта модуля.
@@ -41,11 +42,16 @@ app = FastAPI(title="Sentiment API", lifespan=lifespan)
 
 @app.get("/health")
 def health() -> dict:
+    """Проверка работоспособности сервиса."""
     return {"status": "ok"}
 
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
+    """
+    Анализ тональности текста.
+    Возвращает sentiment и confidence.
+    """
     text = request.text.strip()
 
     if not text:
@@ -83,9 +89,10 @@ def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
         raise HTTPException(
             status_code=500,
             detail="Произошла ошибка при анализе текста",
-        )
+        ) from None
 
 
 @app.get("/")
-def home():
+def home() -> dict:
+    """Главная страница API."""
     return {"message": "Sentiment API"}
