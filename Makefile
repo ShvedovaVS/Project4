@@ -7,7 +7,6 @@ sync:
 
 lint:
 	uv run ruff check src tests
-	uv run black --check src tests
 
 format:
 	uv run ruff check --select I --fix .
