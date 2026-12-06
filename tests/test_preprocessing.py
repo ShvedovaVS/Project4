@@ -1,18 +1,27 @@
 """Tests for src.preprocessing."""
 
+import pytest
+
 from src.preprocessing import clean_text, validate_text
 
 
 class TestCleanText:
-    def test_empty_string(self):
-        assert clean_text("") == ""
+    @pytest.mark.parametrize("text", ["", None, 123, []])
+    def test_returns_empty_for_invalid_input(self, text):
+        assert clean_text(text) == ""
 
-    def test_none(self):
-        assert clean_text(None) == ""
-
-    def test_not_string(self):
-        assert clean_text(123) == ""
-        assert clean_text([]) == ""
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("Hello\u200bWorld\u200c\u200d\ufeff\u2060", "HelloWorld"),
+            ("Ｈｅｌｌｏ", "Hello"),
+            ("Hello    world\t\ttest\nline", "Hello world test line"),
+            ("   Hello world   ", "Hello world"),
+            ("Привет, мир!", "Привет, мир!"),
+        ],
+    )
+    def test_cleans_text_correctly(self, text, expected):
+        assert clean_text(text) == expected
 
     def test_removes_urls(self):
         text = "Check http://example.com and https://test.org"
@@ -20,47 +29,21 @@ class TestCleanText:
         assert "http://" not in result
         assert "https://" not in result
 
-    def test_removes_zero_width_chars(self):
-        text = "Hello\u200bWorld\u200c\u200d\ufeff\u2060"
-        assert clean_text(text) == "HelloWorld"
-
-    def test_normalizes_unicode(self):
-        assert clean_text("Ｈｅｌｌｏ") == "Hello"
-
-    def test_removes_whitespace(self):
-        assert clean_text("Hello    world\t\ttest\n\nline") == "Hello world test line"
-
-    def test_strips_edges(self):
-        assert clean_text("   Hello world   ") == "Hello world"
-
-    def test_preserves_normal_text(self):
-        assert clean_text("Привет, мир!") == "Привет, мир!"
-
 
 class TestValidateText:
-    def test_empty_string(self):
-        assert validate_text("") is None
-
-    def test_whitespace_only(self):
-        assert validate_text("   \t\n  ") is None
-
-    def test_too_short_default(self):
-        assert validate_text("Hello") is None
-
-    def test_valid_two_words(self):
-        assert validate_text("Hello world") == "Hello world"
-
-    def test_strips_before_validation(self):
-        assert validate_text("  Hello    world  ") == "Hello world"
-
-    def test_custom_min_words_one(self):
-        assert validate_text("Hello", min_words=1) == "Hello"
-
-    def test_custom_min_words_three_too_short(self):
-        assert validate_text("Hello world", min_words=3) is None
-
-    def test_custom_min_words_three_ok(self):
-        assert validate_text("Hello world test", min_words=3) == "Hello world test"
-
-    def test_url_removed_before_word_count(self):
-        assert validate_text("Check http://example.com out") == "Check out"
+    @pytest.mark.parametrize(
+        "text, kwargs, expected",
+        [
+            ("", {}, None),
+            ("   \t\n", {}, None),
+            ("Hello", {}, None),
+            ("Hello world", {"min_words": 3}, None),
+            ("Hello world", {}, "Hello world"),
+            ("  Hello    world  ", {}, "Hello world"),
+            ("Hello", {"min_words": 1}, "Hello"),
+            ("Hello world test", {"min_words": 3}, "Hello world test"),
+            ("Check http://example.com out", {}, "Check out"),
+        ],
+    )
+    def test_validate_text_behavior(self, text, kwargs, expected):
+        assert validate_text(text, **kwargs) == expected
