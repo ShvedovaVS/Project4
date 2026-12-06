@@ -1,13 +1,20 @@
 """Tests for src.preprocessing."""
 
+from typing import Any
+
 import pytest
 
 from src.preprocessing import clean_text, validate_text
 
 
 class TestCleanText:
+    """Тесты функции clean_text."""
+
     @pytest.mark.parametrize("text", ["", None, 123, []])
-    def test_returns_empty_for_invalid_input(self, text):
+    def test_returns_empty_for_invalid_input(
+        self, text: str | None | int | list[Any]
+    ) -> None:
+        """Проверка возврата пустой строки для невалидных входных данных."""
         assert clean_text(text) == ""
 
     @pytest.mark.parametrize(
@@ -20,10 +27,12 @@ class TestCleanText:
             ("Привет, мир!", "Привет, мир!"),
         ],
     )
-    def test_cleans_text_correctly(self, text, expected):
+    def test_cleans_text_correctly(self, text: str, expected: str) -> None:
+        """Проверка корректной очистки текста от спецсимволов и пробелов."""
         assert clean_text(text) == expected
 
-    def test_removes_urls(self):
+    def test_removes_urls(self) -> None:
+        """Проверка удаления URL из текста."""
         text = "Check http://example.com and https://test.org"
         result = clean_text(text)
         assert "http://" not in result
@@ -31,6 +40,8 @@ class TestCleanText:
 
 
 class TestValidateText:
+    """Тесты функции validate_text."""
+
     @pytest.mark.parametrize(
         "text, kwargs, expected",
         [
@@ -45,5 +56,8 @@ class TestValidateText:
             ("Check http://example.com out", {}, "Check out"),
         ],
     )
-    def test_validate_text_behavior(self, text, kwargs, expected):
+    def test_validate_text_behavior(
+        self, text: str, kwargs: dict[str, int], expected: str | None
+    ) -> None:
+        """Проверка валидации текста с разными параметрами."""
         assert validate_text(text, **kwargs) == expected
