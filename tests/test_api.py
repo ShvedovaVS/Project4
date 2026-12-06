@@ -8,35 +8,30 @@ from fastapi.testclient import TestClient
 
 @pytest.fixture
 def api_app():
-    """
-    Сбрасывает кэш импорта, чтобы каждый тест получал свежий app.
-    """
-    import sys
-
-    for key in list(sys.modules):
-        if key == "src.api" or key.startswith("src.api."):
-            del sys.modules[key]
-
     import src.api
-    from src.api import app
 
     src.api.models = {}
-    return app
+    return src.api.app
 
 
 @pytest.fixture
 def client(api_app):
+    """
+    Модели загружаются lifespan (если есть файлы).
+    """
     with TestClient(api_app) as c:
         yield c
 
 
 @pytest.fixture
 def client_with_models(api_app, fake_models):
-    api_app.dependency_overrides = {}
+    """
+    Модели подменяются после входа в TestClient.
+    """
     import src.api
 
-    src.api.models = fake_models
     with TestClient(api_app) as c:
+        src.api.models = fake_models
         yield c
 
 
@@ -70,6 +65,9 @@ class TestPredict:
         assert "короткий" in resp.json()["detail"]
 
     def test_no_models_503(self, client):
+        import src.api
+
+        src.api.models = {}  # принудительно очищаем словарь после запуска lifespan
         resp = client.post("/predict", json={"text": "Hello world"})
         assert resp.status_code == 503
         assert "не загружены" in resp.json()["detail"]
@@ -92,11 +90,10 @@ class TestPredict:
         assert resp.status_code == 500
         assert "ошибка" in resp.json()["detail"].lower()
 
-    def test_single_model_uses_predict(self, api_app, fake_model):
+    def test_single_model_uses_predict(self, client, fake_model):
         import src.api
 
         src.api.models = {"LogisticRegression": fake_model}
-        with TestClient(api_app) as c:
-            resp = c.post("/predict", json={"text": "Hello world"})
+        resp = client.post("/predict", json={"text": "Hello world"})
         assert resp.status_code == 200
         assert resp.json()["sentiment"] == "positive"

@@ -1,5 +1,7 @@
 """FastAPI: эндпоинты /health и /predict."""
+
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
@@ -11,19 +13,30 @@ from src.schemas import PredictionResponse, ReviewRequest
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Sentiment API")
-
-# Загружаем все доступные модели
+# Словарь моделей (пустой при импорте)
 models: dict[str, object] = {}
-try:
-    models["LogisticRegression"] = load_model(settings.model_path)
-except FileNotFoundError:
-    logger.warning(f"Модель не найдена: {settings.model_path}")
 
-try:
-    models["NaiveBayes"] = load_model(settings.model_path_nb)
-except FileNotFoundError:
-    logger.warning(f"Модель не найдена: {settings.model_path_nb}")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Загрузка моделей происходит при старте приложения,
+    не в момент импорта модуля.
+    """
+    try:
+        models["LogisticRegression"] = load_model(settings.model_path)
+    except FileNotFoundError:
+        logger.warning(f"Модель не найдена: {settings.model_path}")
+
+    try:
+        models["NaiveBayes"] = load_model(settings.model_path_nb)
+    except FileNotFoundError:
+        logger.warning(f"Модель не найдена: {settings.model_path_nb}")
+
+    yield
+
+
+app = FastAPI(title="Sentiment API", lifespan=lifespan)
 
 
 @app.get("/health")
