@@ -47,12 +47,8 @@ select = [
     "ANN",             # flake8-annotations (аннотации типов)
 ]
 
-ignore = [
-    "D200",  # One-line docstring should fit on one line (конфликтует с форматированием)
-    "D205",  # 1 blank line required between summary line and description (конфликтует с D202)
-    "D203",  # incorrect-blank-line-before-class (конфликтует с D211)
-    "D212",  # multi-line-summary-first-line (конфликтует с D213)
-]
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
