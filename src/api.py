@@ -20,10 +20,7 @@ models: dict[str, object] = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """
-    Загрузка моделей происходит при старте приложения,
-    не в момент импорта модуля.
-    """
+    """Загрузка моделей происходит при старте приложения."""
     try:
         models["LogisticRegression"] = load_model(settings.model_path)
     except FileNotFoundError:
@@ -50,6 +47,7 @@ def health() -> dict:
 def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
     """
     Анализ тональности текста.
+
     Возвращает sentiment и confidence.
     """
     text = request.text.strip()
