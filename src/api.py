@@ -1,5 +1,8 @@
 """FastAPI: эндпоинты /health и /predict."""
+
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
@@ -11,28 +14,42 @@ from src.schemas import PredictionResponse, ReviewRequest
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Sentiment API")
-
-# Загружаем все доступные модели
+# Словарь моделей (пустой при импорте)
 models: dict[str, object] = {}
-try:
-    models["LogisticRegression"] = load_model(settings.model_path)
-except FileNotFoundError:
-    logger.warning(f"Модель не найдена: {settings.model_path}")
 
-try:
-    models["NaiveBayes"] = load_model(settings.model_path_nb)
-except FileNotFoundError:
-    logger.warning(f"Модель не найдена: {settings.model_path_nb}")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Загрузка моделей происходит при старте приложения."""
+    try:
+        models["LogisticRegression"] = load_model(settings.model_path)
+    except FileNotFoundError:
+        logger.warning(f"Модель не найдена: {settings.model_path}")
+
+    try:
+        models["NaiveBayes"] = load_model(settings.model_path_nb)
+    except FileNotFoundError:
+        logger.warning(f"Модель не найдена: {settings.model_path_nb}")
+
+    yield
+
+
+app = FastAPI(title="Sentiment API", lifespan=lifespan)
 
 
 @app.get("/health")
 def health() -> dict:
+    """Проверка работоспособности сервиса."""
     return {"status": "ok"}
 
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
+    """
+    Анализ тональности текста.
+
+    Возвращает sentiment и confidence.
+    """
     text = request.text.strip()
 
     if not text:
@@ -70,9 +87,10 @@ def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
         raise HTTPException(
             status_code=500,
             detail="Произошла ошибка при анализе текста",
-        )
+        ) from None
 
 
 @app.get("/")
-def home():
+def home() -> dict:
+    """Главная страница API."""
     return {"message": "Sentiment API"}
