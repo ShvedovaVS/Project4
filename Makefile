@@ -16,7 +16,7 @@ typecheck:
 	uv run mypy src/
 
 test:
-	uv run pytest -q
+	uv run --group test -m pytest
 
 bot:
 	uv run python -m src.bot

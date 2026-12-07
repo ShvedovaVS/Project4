@@ -2309,9 +2309,11 @@ dev = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pre-commit" },
+    { name = "ruff" },
+]
+test = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
-    { name = "ruff" },
 ]
 training = [
     { name = "datasets" },
@@ -2336,9 +2338,11 @@ dev = [
     { name = "mypy", specifier = ">=2.4.1" },
     { name = "numpy", specifier = ">=2.4.6" },
     { name = "pre-commit", specifier = ">=4.7.0" },
+    { name = "ruff", specifier = "==0.17.3" },
+]
+test = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
-    { name = "ruff", specifier = "==0.17.3" },
 ]
 training = [
     { name = "datasets", specifier = "==5.1.0" },
