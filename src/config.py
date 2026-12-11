@@ -1,3 +1,5 @@
+"""Настройки приложения, загружаемые из переменных окружения."""
+
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -8,6 +10,7 @@ _ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 class Settings(BaseSettings):
     """Настройки моделей и логирования, не требующие Telegram-токена."""
+
     model_path: str = "models/logreg.pkl"
     model_path_nb: str = "models/naivebayes.pkl"
     model_path_lstm: str = "models/lstm.keras"
@@ -23,6 +26,7 @@ class Settings(BaseSettings):
 
     @property
     def model_paths(self) -> dict[str, str]:
+        """Пути к моделям."""
         return {
             "LogisticRegression": self.model_path,
             "NaiveBayes": self.model_path_nb,
@@ -33,6 +37,7 @@ class Settings(BaseSettings):
 
 class BotSettings(BaseSettings):
     """Настройки, необходимые только для запуска Telegram-бота."""
+
     bot_token: str
 
     model_config = SettingsConfigDict(

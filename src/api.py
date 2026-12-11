@@ -1,8 +1,6 @@
 """FastAPI: эндпоинты /health и /predict."""
 
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
@@ -41,12 +39,12 @@ def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
                 if error.empty
                 else "Текст слишком короткий или не содержит осмысленных слов для анализа"
             ),
-        )
+        ) from None
     except ModelsUnavailableError:
         raise HTTPException(
             status_code=503,
             detail="Модели не загружены. Обратитесь к администратору.",
-        )
+        ) from None
     except Exception:
         logger.exception("Ошибка при анализе")
         raise HTTPException(
