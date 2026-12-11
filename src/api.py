@@ -1,5 +1,8 @@
 """FastAPI: эндпоинты /health и /predict."""
+
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
@@ -21,7 +24,11 @@ def health() -> dict[str, str]:
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
-    """Возвращает тональность переданного текста."""
+    """
+    Анализ тональности текста.
+
+    Возвращает sentiment и confidence.
+    """
     text = request.text.strip()
 
     try:
@@ -45,7 +52,7 @@ def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
         raise HTTPException(
             status_code=500,
             detail="Произошла ошибка при анализе текста",
-        )
+        ) from None
 
     return PredictionResponse(
         text=text,
@@ -56,5 +63,5 @@ def predict_sentiment(request: ReviewRequest) -> PredictionResponse:
 
 @app.get("/")
 def home() -> dict[str, str]:
-    """Возвращает краткое описание API."""
+    """Главная страница API."""
     return {"message": "Sentiment API"}
