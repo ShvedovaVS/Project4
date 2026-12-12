@@ -73,41 +73,6 @@ def _test_set_fingerprint(X_test: pd.Series, y_test: pd.Series) -> str:
     ).hexdigest()
 
 
-def _save_baseline_report(
-    model_metrics: dict,
-    X_test: pd.Series,
-    y_test: pd.Series,
-    report_path: Path = Path("models/baseline_metrics.json"),
-) -> Path:
-    test_fingerprint = _test_set_fingerprint(X_test, y_test)
-    report = {
-        "dataset": "ai-forever/ru-reviews-classification",
-        "split": {
-            "train": 0.7,
-            "validation": 0.15,
-            "test": 0.15,
-            "random_state": RANDOM_STATE,
-            "deduplicated_by": "clean_text",
-        },
-        "test_fingerprint_sha256": test_fingerprint,
-        "models": model_metrics,
-    }
-    if report_path.exists():
-        existing_report = json.loads(report_path.read_text(encoding="utf-8"))
-        if existing_report.get("test_fingerprint_sha256") != test_fingerprint:
-            raise ValueError(
-                f"Существующий baseline {report_path} относится к другому test split; "
-                "он сохранён без перезаписи."
-            )
-
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    print(f"Baseline-отчёт сохранён: {report_path}")
-    return report_path
-
-
 def _save_final_report(
     selections: dict,
     test_comparison: dict,
