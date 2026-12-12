@@ -37,7 +37,7 @@ def validate_text(text: str, min_words: int = 1) -> str | None:
     if not cleaned or len(cleaned.split()) < min_words:
         return None
     has_word_signal = any(
-        sum(character.isalnum() for character in token) >= 2
+        sum(character.isalpha() for character in token) >= 2
         for token in cleaned.split()
     )
     if not has_word_signal:
