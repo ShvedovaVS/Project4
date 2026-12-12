@@ -10,6 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 
+from src.config import settings
 from training.data import RANDOM_STATE, prepare_data
 from training.reports import (
     _calculate_metrics,
@@ -188,8 +189,8 @@ def train() -> None:
     y_train_validation = pd.concat([y_train, y_validation])
     test_comparison = {}
     for model_name, model_path in (
-        ("LogisticRegression", Path("models/logreg.pkl")),
-        ("MultinomialNB", Path("models/naivebayes.pkl")),
+        ("LogisticRegression", Path(settings.model_path)),
+        ("MultinomialNB", Path(settings.model_path_nb)),
     ):
         parameter_name = "C" if model_name == "LogisticRegression" else "alpha"
         baseline_config = {**FEATURE_CONFIGS[0], parameter_name: 1.0}
