@@ -1,0 +1,143 @@
+"""Расчёт метрик и формирование отчётов об обучении."""
+
+import hashlib
+import json
+from pathlib import Path
+
+from sklearn.metrics import classification_report, confusion_matrix
+
+from training.data import CLASS_IDS, CLASS_NAMES, RANDOM_STATE
+
+
+def _calculate_metrics(y_true, y_pred) -> dict:
+    report = classification_report(
+        y_true,
+        y_pred,
+        labels=CLASS_IDS,
+        target_names=CLASS_NAMES,
+        output_dict=True,
+        zero_division=0,
+    )
+    return {
+        "accuracy": float(report["accuracy"]),
+        "macro_f1": float(report["macro avg"]["f1-score"]),
+        "per_class": {
+            label: {
+                "precision": float(report[label]["precision"]),
+                "recall": float(report[label]["recall"]),
+                "f1": float(report[label]["f1-score"]),
+                "support": int(report[label]["support"]),
+            }
+            for label in CLASS_NAMES
+        },
+        "confusion_matrix": confusion_matrix(y_true, y_pred, labels=CLASS_IDS).tolist(),
+    }
+
+
+def _evaluate_model(name: str, split_name: str, pipeline, X, y) -> dict:
+    metrics = _calculate_metrics(y, pipeline.predict(X))
+    _print_metrics(name, split_name, metrics)
+    return metrics
+
+
+def _print_metrics(name: str, split_name: str, metrics: dict) -> None:
+    print(
+        f"{name} / {split_name}: accuracy={metrics['accuracy']:.4f}, "
+        f"macro-F1={metrics['macro_f1']:.4f}"
+    )
+    for label, scores in metrics["per_class"].items():
+        print(
+            f"  {label}: precision={scores['precision']:.4f}, "
+            f"recall={scores['recall']:.4f}, F1={scores['f1']:.4f}"
+        )
+    print("  Матрица ошибок (строки — истинный, столбцы — предсказанный класс):")
+    print(metrics["confusion_matrix"])
+
+
+def _test_set_fingerprint(X_test, y_test) -> str:
+    rows = sorted(
+        (str(text), int(label)) for text, label in zip(X_test.tolist(), y_test.tolist())
+    )
+    return hashlib.sha256(
+        json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
+def _save_baseline_report(
+    model_metrics: dict,
+    X_test,
+    y_test,
+    report_path: Path = Path("models/baseline_metrics.json"),
+) -> Path:
+    test_fingerprint = _test_set_fingerprint(X_test, y_test)
+    report = {
+        "dataset": "ai-forever/ru-reviews-classification",
+        "split": {
+            "train": 0.7,
+            "validation": 0.15,
+            "test": 0.15,
+            "random_state": RANDOM_STATE,
+            "deduplicated_by": "clean_text",
+        },
+        "test_fingerprint_sha256": test_fingerprint,
+        "models": model_metrics,
+    }
+    if report_path.exists():
+        existing_report = json.loads(report_path.read_text(encoding="utf-8"))
+        if existing_report.get("test_fingerprint_sha256") != test_fingerprint:
+            raise ValueError(
+                f"Существующий baseline {report_path} относится к другому test split; "
+                "он сохранён без перезаписи."
+            )
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Baseline-отчёт сохранён: {report_path}")
+    return report_path
+
+
+def _save_final_report(
+    selections: dict,
+    test_comparison: dict,
+    X_test,
+    y_test,
+    report_path: Path = Path("models/final_metrics.json"),
+) -> Path:
+    test_fingerprint = _test_set_fingerprint(X_test, y_test)
+    report = {
+        "dataset": "ai-forever/ru-reviews-classification",
+        "split": {
+            "train": 0.7,
+            "validation": 0.15,
+            "test": 0.15,
+            "random_state": RANDOM_STATE,
+            "deduplicated_by": "clean_text",
+            "final_fit_uses": "train+validation",
+        },
+        "test_fingerprint_sha256": test_fingerprint,
+        "validation_selection": selections,
+        "test_comparison": test_comparison,
+    }
+    if report_path.exists():
+        existing_report = json.loads(report_path.read_text(encoding="utf-8"))
+        if existing_report.get("test_fingerprint_sha256") != test_fingerprint:
+            report_path = report_path.with_name(
+                f"{report_path.stem}_{test_fingerprint[:8]}{report_path.suffix}"
+            )
+
+    if report_path.exists():
+        existing_report = json.loads(report_path.read_text(encoding="utf-8"))
+        if existing_report.get("test_fingerprint_sha256") != test_fingerprint:
+            raise ValueError(
+                f"Существующий отчёт {report_path} относится к другому test split; "
+                "он сохранён без перезаписи."
+            )
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(f"Итоговый отчёт сохранён: {report_path}")
+    return report_path
