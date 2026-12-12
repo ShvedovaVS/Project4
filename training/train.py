@@ -1,5 +1,6 @@
 """Обучение моделей и сохранение в models/."""
 
+import logging
 from pathlib import Path
 
 import joblib
@@ -13,9 +14,11 @@ from training.data import RANDOM_STATE, prepare_data
 from training.reports import (
     _calculate_metrics,
     _evaluate_model,
-    _print_metrics,
+    _log_metrics,
     _save_final_report,
 )
+
+logger = logging.getLogger(__name__)
 
 FEATURE_CONFIGS = (
     {"features": "word", "word_min_df": 1, "word_max_features": 50_000},
@@ -124,15 +127,19 @@ def _tune_model(
             )
             candidate_results.append({"config": config, "validation": metrics})
             candidate_number += 1
-            print(
-                f"{model_name} validation {candidate_number}/{total_candidates}: "
-                f"{config}, macro-F1={metrics['macro_f1']:.4f}"
+            logger.info(
+                "%s validation %s/%s: %s, macro-F1=%.4f",
+                model_name,
+                candidate_number,
+                total_candidates,
+                config,
+                metrics["macro_f1"],
             )
             if best_metrics is None or metrics["macro_f1"] > best_metrics["macro_f1"]:
                 best_config = config
                 best_metrics = metrics
 
-    _print_metrics(f"{model_name} selected", "validation", best_metrics)
+    _log_metrics(f"{model_name} selected", "validation", best_metrics)
     return best_config, best_metrics, candidate_results
 
 
@@ -154,19 +161,19 @@ def _fit_test_comparison(
     if model_path is not None:
         model_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(pipeline, model_path)
-        print(f"Модель сохранена: {model_path}")
+        logger.info("Модель сохранена: %s", model_path)
     return metrics
 
 
 def train() -> None:
     """Подбирает настройки по validation и сравнивает модели на test."""
-    print("Загрузка и подготовка данных...")
+    logger.info("Загрузка и подготовка данных...")
     X_train, X_validation, X_test, y_train, y_validation, y_test = prepare_data()
 
     selections = {}
     selected_configs = {}
     for model_name in ("LogisticRegression", "MultinomialNB"):
-        print(f"\nПодбор настроек {model_name} по validation...")
+        logger.info("Подбор настроек %s по validation...", model_name)
         config, validation_metrics, candidates = _tune_model(
             model_name, X_train, y_train, X_validation, y_validation
         )
@@ -212,8 +219,12 @@ def train() -> None:
 
     _save_final_report(selections, test_comparison, X_test, y_test)
 
-    print("\nВсе модели обучены!")
+    logger.info("Все модели обучены!")
 
 
 if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(levelname)s:%(name)s:%(message)s",
+    )
     train()

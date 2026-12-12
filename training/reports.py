@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 import numpy as np
@@ -10,6 +11,8 @@ from sklearn.metrics import classification_report, confusion_matrix
 from sklearn.pipeline import Pipeline
 
 from training.data import CLASS_IDS, CLASS_NAMES, RANDOM_STATE
+
+logger = logging.getLogger(__name__)
 
 
 def _calculate_metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict:
@@ -45,22 +48,28 @@ def _evaluate_model(
     y: pd.Series,
 ) -> dict:
     metrics = _calculate_metrics(y, pipeline.predict(X))
-    _print_metrics(name, split_name, metrics)
+    _log_metrics(name, split_name, metrics)
     return metrics
 
 
-def _print_metrics(name: str, split_name: str, metrics: dict) -> None:
-    print(
-        f"{name} / {split_name}: accuracy={metrics['accuracy']:.4f}, "
-        f"macro-F1={metrics['macro_f1']:.4f}"
+def _log_metrics(name: str, split_name: str, metrics: dict) -> None:
+    logger.info(
+        "%s / %s: accuracy=%.4f, macro-F1=%.4f",
+        name,
+        split_name,
+        metrics["accuracy"],
+        metrics["macro_f1"],
     )
     for label, scores in metrics["per_class"].items():
-        print(
-            f"  {label}: precision={scores['precision']:.4f}, "
-            f"recall={scores['recall']:.4f}, F1={scores['f1']:.4f}"
+        logger.info(
+            "  %s: precision=%.4f, recall=%.4f, F1=%.4f",
+            label,
+            scores["precision"],
+            scores["recall"],
+            scores["f1"],
         )
-    print("  Матрица ошибок (строки — истинный, столбцы — предсказанный класс):")
-    print(metrics["confusion_matrix"])
+    logger.info("  Матрица ошибок (строки — истинный, столбцы — предсказанный класс):")
+    logger.info("%s", metrics["confusion_matrix"])
 
 
 def _test_set_fingerprint(X_test: pd.Series, y_test: pd.Series) -> str:
@@ -114,5 +123,5 @@ def _save_final_report(
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Итоговый отчёт сохранён: {report_path}")
+    logger.info("Итоговый отчёт сохранён: %s", report_path)
     return report_path
