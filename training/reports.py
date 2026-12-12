@@ -4,12 +4,15 @@ import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.pipeline import Pipeline
 
 from training.data import CLASS_IDS, CLASS_NAMES, RANDOM_STATE
 
 
-def _calculate_metrics(y_true, y_pred) -> dict:
+def _calculate_metrics(y_true: pd.Series, y_pred: np.ndarray) -> dict:
     report = classification_report(
         y_true,
         y_pred,
@@ -34,7 +37,13 @@ def _calculate_metrics(y_true, y_pred) -> dict:
     }
 
 
-def _evaluate_model(name: str, split_name: str, pipeline, X, y) -> dict:
+def _evaluate_model(
+    name: str,
+    split_name: str,
+    pipeline: Pipeline,
+    X: pd.Series,
+    y: pd.Series,
+) -> dict:
     metrics = _calculate_metrics(y, pipeline.predict(X))
     _print_metrics(name, split_name, metrics)
     return metrics
@@ -54,7 +63,7 @@ def _print_metrics(name: str, split_name: str, metrics: dict) -> None:
     print(metrics["confusion_matrix"])
 
 
-def _test_set_fingerprint(X_test, y_test) -> str:
+def _test_set_fingerprint(X_test: pd.Series, y_test: pd.Series) -> str:
     rows = sorted(
         (str(text), int(label)) for text, label in zip(X_test.tolist(), y_test.tolist())
     )
@@ -65,8 +74,8 @@ def _test_set_fingerprint(X_test, y_test) -> str:
 
 def _save_baseline_report(
     model_metrics: dict,
-    X_test,
-    y_test,
+    X_test: pd.Series,
+    y_test: pd.Series,
     report_path: Path = Path("models/baseline_metrics.json"),
 ) -> Path:
     test_fingerprint = _test_set_fingerprint(X_test, y_test)
@@ -101,8 +110,8 @@ def _save_baseline_report(
 def _save_final_report(
     selections: dict,
     test_comparison: dict,
-    X_test,
-    y_test,
+    X_test: pd.Series,
+    y_test: pd.Series,
     report_path: Path = Path("models/final_metrics.json"),
 ) -> Path:
     test_fingerprint = _test_set_fingerprint(X_test, y_test)

@@ -41,7 +41,9 @@ MODEL_PARAMETER_VALUES = {
 }
 
 
-def _build_vectorizer(model_name: str, config: dict):
+def _build_vectorizer(
+    model_name: str, config: dict
+) -> TfidfVectorizer | CountVectorizer | FeatureUnion:
     vectorizer_type = (
         TfidfVectorizer if model_name == "LogisticRegression" else CountVectorizer
     )
@@ -67,7 +69,9 @@ def _build_vectorizer(model_name: str, config: dict):
     )
 
 
-def _build_estimator(model_name: str, config: dict):
+def _build_estimator(
+    model_name: str, config: dict
+) -> LogisticRegression | MultinomialNB:
     if model_name == "LogisticRegression":
         return LogisticRegression(
             C=config["C"], max_iter=500, random_state=RANDOM_STATE
@@ -86,7 +90,13 @@ def _build_pipeline(model_name: str, config: dict) -> Pipeline:
     )
 
 
-def _tune_model(model_name: str, X_train, y_train, X_validation, y_validation):
+def _tune_model(
+    model_name: str,
+    X_train: pd.Series,
+    y_train: pd.Series,
+    X_validation: pd.Series,
+    y_validation: pd.Series,
+) -> tuple[dict | None, dict | None, list[dict]]:
     """Выбирает признаки и параметры только по validation macro-F1."""
     parameter_name = {"LogisticRegression": "C", "MultinomialNB": "alpha"}.get(
         model_name
@@ -130,10 +140,10 @@ def _fit_test_comparison(
     model_name: str,
     variant_name: str,
     config: dict,
-    X_train,
-    y_train,
-    X_test,
-    y_test,
+    X_train: pd.Series,
+    y_train: pd.Series,
+    X_test: pd.Series,
+    y_test: pd.Series,
     model_path: Path | None = None,
 ) -> dict:
     pipeline = _build_pipeline(model_name, config)
