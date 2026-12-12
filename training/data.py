@@ -131,7 +131,9 @@ def _split_dataset(df: pd.DataFrame) -> tuple:
 
     expected_classes = set(CLASS_IDS)
     label_splits = (y_train, y_validation, y_test)
-    for split_name, labels in zip(("train", "validation", "test"), label_splits):
+    for split_name, labels in zip(
+        ("train", "validation", "test"), label_splits, strict=True
+    ):
         if set(labels.unique()) != expected_classes:
             raise RuntimeError(f"В части {split_name} отсутствует один из классов.")
 

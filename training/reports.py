@@ -65,7 +65,8 @@ def _print_metrics(name: str, split_name: str, metrics: dict) -> None:
 
 def _test_set_fingerprint(X_test: pd.Series, y_test: pd.Series) -> str:
     rows = sorted(
-        (str(text), int(label)) for text, label in zip(X_test.tolist(), y_test.tolist())
+        (str(text), int(label))
+        for text, label in zip(X_test.tolist(), y_test.tolist(), strict=True)
     )
     return hashlib.sha256(
         json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
